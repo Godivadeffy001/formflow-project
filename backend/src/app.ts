@@ -1,3 +1,4 @@
+import { versionRouter } from './routes/version.js';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import { config } from './config.js';
@@ -12,7 +13,7 @@ export function createApp() {
   app.use(cors({ origin: origins.length ? origins : true }));
   app.use(express.json({ limit: '1mb' }));
 
-  app.use('/api', healthRouter, formsRouter, submissionsRouter);
+  app.use('/api', healthRouter, formsRouter, submissionsRouter, versionRouter);
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });

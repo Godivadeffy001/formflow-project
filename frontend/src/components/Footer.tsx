@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import type { Health } from '../lib/types';
 
 const FRONTEND_VERSION = import.meta.env.VITE_APP_VERSION || 'dev';
+const FRONTEND_GIT_SHA = import.meta.env.VITE_GIT_SHA || 'local';
 
 export default function Footer() {
   const [health, setHealth] = useState<Health | null>(null);
@@ -34,7 +35,7 @@ export default function Footer() {
         <span>© FormFlow</span>
         <span className="flex items-center gap-2 font-mono" title={title}>
           <span className={`h-2 w-2 rounded-full ${dot}`} />
-          Frontend: v{FRONTEND_VERSION} | Backend: {backend}
+          Frontend: v{FRONTEND_VERSION} ({FRONTEND_GIT_SHA}) | Backend: {backend}
         </span>
       </div>
     </footer>
