@@ -74,3 +74,13 @@ Field types: `short_text`, `long_text`, `number`, `select`, `radio`, `checkbox`.
 - `npm run dev`: backend + frontend via `concurrently`
 - `npm run build`: compile backend to `backend/dist`, build frontend to `frontend/dist`
 - `npm run typecheck`: type-check both tiers
+
+
+
+## Project Assumptions
+
+- The application will remain minimal while demonstrating the required FormFlow functionality.
+- Microsoft Azure will be used to provision and host the Linux virtual machine.
+- A controlled incident will be deliberately introduced, investigated, resolved, and documented.
+- The application will be publicly accessible through HTTP on port 80. SSH access will use key-based authentication.
+- The project tracker deliverable IDs will be used as the reference where numbering in the capstone PDF is inconsistent.
