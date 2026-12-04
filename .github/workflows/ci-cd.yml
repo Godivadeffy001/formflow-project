@@ -1,0 +1,127 @@
+
+name: FormFlow CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and push images
+    runs-on: ubuntu-latest
+
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate image tag
+        id: meta
+        shell: bash
+        run: |
+          VERSION=$(cat VERSION)
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          TAG="${VERSION}-${SHORT_SHA}"
+          echo "image_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Building FormFlow version: $TAG"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/formflow-backend:${{ steps.meta.outputs.image_tag }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.image_tag }}
+            GIT_SHA=${{ github.sha }}
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/formflow-frontend:${{ steps.meta.outputs.image_tag }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.image_tag }}
+            GIT_SHA=${{ github.sha }}
+
+  deploy:
+    name: Deploy to Azure VM
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.VM_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy deployment files
+        run: |
+          ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
+            "mkdir -p /opt/formflow/deploy /opt/formflow/database"
+
+          scp docker-compose.yml \
+            ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/opt/formflow/
+
+          scp deploy/deploy.sh \
+            ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/opt/formflow/deploy/
+
+          scp database/init.sql \
+            ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/opt/formflow/database/
+
+      - name: Deploy new version
+        run: |
+          ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
+            "cd /opt/formflow && chmod +x deploy/deploy.sh && ./deploy/deploy.sh '${{ needs.build.outputs.image_tag }}'"
+
+  verify:
+    name: Verify public application
+    runs-on: ubuntu-latest
+    needs: [build, deploy]
+
+    steps:
+      - name: Wait for application
+        run: sleep 15
+
+      - name: Check public application
+        run: |
+          URL="http://${{ secrets.VM_HOST }}"
+          echo "Checking $URL"
+
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error "$URL" -o /dev/null; then
+              echo "FormFlow is publicly accessible."
+              exit 0
+            fi
+
+            echo "Attempt $attempt failed. Retrying..."
+            sleep 10
+          done
+
+          echo "Public verification failed."
+          exit 1
