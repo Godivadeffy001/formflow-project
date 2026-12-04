@@ -31,7 +31,7 @@ export POSTGRES_USER="formflow"
 export POSTGRES_PASSWORD="$DB_PASSWORD"
 export POSTGRES_DB="formflow"
 export APP_VERSION="$TAG"
-export GIT_SHA="${GIT_SHA:-manual-deploy}"
+export GIT_SHA="${2:-${GIT_SHA:-manual-deploy}}"
 
 echo "Deploying FormFlow version: $APP_VERSION"
 

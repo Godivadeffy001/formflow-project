@@ -97,7 +97,7 @@ jobs:
       - name: Deploy new version
         run: |
           ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
-            "cd /opt/formflow && chmod +x deploy/deploy.sh && ./deploy/deploy.sh '${{ needs.build.outputs.image_tag }}'"
+            "cd /opt/formflow && chmod +x deploy/deploy.sh && ./deploy/deploy.sh '${{ needs.build.outputs.image_tag }}' '${{ github.sha }}'"
 
   verify:
     name: Verify public application
