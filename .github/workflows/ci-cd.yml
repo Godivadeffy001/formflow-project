@@ -7,6 +7,12 @@ on:
       - main
 
   workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: "Deliberately fail the health gate to test rollback"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -26,10 +32,17 @@ jobs:
       - name: Generate image tag
         id: meta
         shell: bash
+        env:
+          SIMULATE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.simulate_failure }}
         run: |
           VERSION=$(cat VERSION)
           SHORT_SHA=$(git rev-parse --short HEAD)
           TAG="${VERSION}-${SHORT_SHA}"
+
+          if [[ "$SIMULATE_FAILURE" == "true" ]]; then
+            TAG="${TAG}-fault-test"
+          fi
+
           echo "image_tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Building FormFlow version: $TAG"
 
@@ -95,9 +108,20 @@ jobs:
             ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/opt/formflow/database/
 
       - name: Deploy new version
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+          COMMIT_SHA: ${{ github.sha }}
+          SIMULATE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.simulate_failure }}
         run: |
+          FAILURE_FLAG=""
+
+          if [[ "$SIMULATE_FAILURE" == "true" ]]; then
+            FAILURE_FLAG="force-fail"
+            echo "Controlled health-gate failure test enabled."
+          fi
+
           ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
-            "cd /opt/formflow && chmod +x deploy/deploy.sh && ./deploy/deploy.sh '${{ needs.build.outputs.image_tag }}' '${{ github.sha }}'"
+            "cd /opt/formflow && chmod +x deploy/deploy.sh && ./deploy/deploy.sh '$IMAGE_TAG' '$COMMIT_SHA' '$FAILURE_FLAG'"
 
   verify:
     name: Verify public application
