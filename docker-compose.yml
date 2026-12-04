@@ -18,7 +18,7 @@ services:
       retries: 5
 
   backend:
-    image: formflow-backend:${APP_VERSION}
+    image: ${DOCKERHUB_USER}/formflow-backend:${APP_VERSION}
     build:
       context: ./backend
       args:
@@ -48,7 +48,7 @@ services:
       retries: 5
 
   frontend:
-    image: formflow-frontend:${APP_VERSION}
+    image: ${DOCKERHUB_USER}/formflow-frontend:${APP_VERSION}
     build:
       context: ./frontend
       args:
