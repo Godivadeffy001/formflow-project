@@ -1,0 +1,116 @@
+========== T23 INVESTIGATION EVIDENCE ==========
+Date: Sat Dec  5 02:45:39 UTC 2026
+
+========== 1. SERVICE STATUS ==========
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_USER\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_DB\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"GIT_SHA\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"GIT_SHA\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"GIT_SHA\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_DB\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_USER\" variable is not set. Defaulting to a blank string."
+NAME                  IMAGE                                   COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+formflow-backend-1    uwaky/formflow-backend:0.1.2-fcb96db    "docker-entrypoint.s…"   backend    32 minutes ago   Up 32 minutes (healthy)   3000/tcp
+formflow-database-1   postgres:16-alpine                      "docker-entrypoint.s…"   database   5 hours ago      Up 5 hours (healthy)      5432/tcp
+formflow-frontend-1   uwaky/formflow-frontend:0.1.2-fcb96db   "/docker-entrypoint.…"   frontend   32 minutes ago   Up 32 minutes (healthy)   80/tcp, 0.0.0.0:80->8080/tcp, [::]:80->8080/tcp
+
+========== 2. BACKEND LOGS ==========
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_DB\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_USER\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_USER\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_DB\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"GIT_SHA\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"GIT_SHA\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"GIT_SHA\" variable is not set. Defaulting to a blank string."
+backend-1  | [db] connected (attempt 1)
+backend-1  | [api] FormFlow API v0.1.2-fcb96db (fcb96db70868bda914aa70c796724d33e254a372) listening on :3000
+
+========== 3. DATABASE LOGS ==========
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"GIT_SHA\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_USER\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_DB\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"GIT_SHA\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_USER\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_PASSWORD\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"POSTGRES_DB\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"APP_VERSION\" variable is not set. Defaulting to a blank string."
+time="2026-12-05T02:45:39Z" level=warning msg="The \"GIT_SHA\" variable is not set. Defaulting to a blank string."
+database-1  | 2026-12-04 22:19:31.520 UTC [56] LOG:  checkpoint starting: time
+database-1  | 2026-12-04 22:19:36.265 UTC [56] LOG:  checkpoint complete: wrote 50 buffers (0.3%); 0 WAL file(s) added, 0 removed, 0 recycled; write=4.718 s, sync=0.012 s, total=4.746 s; sync files=15, longest=0.005 s, average=0.001 s; distance=252 kB, estimate=252 kB; lsn=0/19B0348, redo lsn=0/19B0310
+database-1  | 2026-12-04 22:24:31.299 UTC [56] LOG:  checkpoint starting: time
+database-1  | 2026-12-04 22:24:32.030 UTC [56] LOG:  checkpoint complete: wrote 8 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.705 s, sync=0.007 s, total=0.732 s; sync files=8, longest=0.005 s, average=0.001 s; distance=2 kB, estimate=227 kB; lsn=0/19B0EC0, redo lsn=0/19B0E88
+database-1  | 2026-12-05 00:12:09.538 UTC [5863] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:12:09.538 UTC [5863] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:12:10.044 UTC [5864] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:12:10.044 UTC [5864] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:12:11.049 UTC [5865] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:12:11.049 UTC [5865] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:12:13.056 UTC [5866] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:12:13.056 UTC [5866] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:12:17.067 UTC [5875] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:12:17.067 UTC [5875] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:12:25.074 UTC [5876] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:12:25.074 UTC [5876] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:12:41.096 UTC [5892] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:12:41.096 UTC [5892] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:13:11.130 UTC [5916] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:13:11.130 UTC [5916] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:13:41.137 UTC [5940] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:13:41.137 UTC [5940] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:14:11.173 UTC [5964] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:14:11.173 UTC [5964] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:14:11.670 UTC [5965] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:14:11.670 UTC [5965] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:14:12.177 UTC [5966] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:14:12.177 UTC [5966] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:14:13.182 UTC [5968] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:14:13.182 UTC [5968] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:14:15.190 UTC [5969] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:14:15.190 UTC [5969] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:14:19.198 UTC [5978] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:14:19.198 UTC [5978] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:14:27.210 UTC [5979] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:14:27.210 UTC [5979] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:14:43.215 UTC [5995] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:14:43.215 UTC [5995] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+database-1  | 2026-12-05 00:15:13.221 UTC [6019] FATAL:  password authentication failed for user "formflow"
+database-1  | 2026-12-05 00:15:13.221 UTC [6019] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+
+========== 4. INTERNAL BACKEND HEALTH ==========
+HTTP STATUS: 200
+RESPONSE: {"status":"ok","db":"connected","version":"0.1.2-fcb96db","commit":"fcb96db70868bda914aa70c796724d33e254a372","timestamp":"2026-12-05T02:45:39.578Z"}
+
+========== 5. NGINX API HEALTH ==========
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   149  100   149    0     0  86176      0 --:--:-- --:--:-- --:--:--  145k
+HTTP/1.1 200 OK
+Server: nginx/1.31.10
+Date: Sat, 05 Dec 2026 02:45:39 GMT
+Content-Type: application/json; charset=utf-8
+Content-Length: 149
+Connection: keep-alive
+X-Powered-By: Express
+Vary: Origin
+ETag: W/"95-Mcw0gpCmuuS9pNGBYre90kzwAKY"
+
+{"status":"ok","db":"connected","version":"0.1.2-fcb96db","commit":"fcb96db70868bda914aa70c796724d33e254a372","timestamp":"2026-12-05T02:45:39.603Z"}
