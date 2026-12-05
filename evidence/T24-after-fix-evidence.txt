@@ -1,0 +1,40 @@
+===== T24 AFTER-FIX VERIFICATION =====
+Sat Dec  5 02:58:21 UTC 2026
+HTTP/1.1 200 OK
+Server: nginx/1.31.10
+Date: Sat, 05 Dec 2026 02:58:21 GMT
+Content-Type: application/json; charset=utf-8
+Content-Length: 149
+Connection: keep-alive
+X-Powered-By: Express
+Vary: Origin
+ETag: W/"95-m0j9ZIU0lR5bpLm4OVFUOphrjXg"
+
+{"status":"ok","db":"connected","version":"0.1.2-4aaaece","commit":"4aaaece6761d00c82439857d20a98a6cf5a4b11f","timestamp":"2026-12-05T02:58:21.733Z"}
+===== DEPLOYMENT LOG =====
+[2026-12-04 23:50:46] Starting rollback to 0.1.2-a110f95
+[2026-12-04 23:51:05] REVERTED: Successfully restored 0.1.2-a110f95 (a110f9530b32a084451d6642d3141bd909321da1)
+[2026-12-04 23:59:16] Previous deployment: 0.1.2-a110f95 (a110f9530b32a084451d6642d3141bd909321da1)
+[2026-12-04 23:59:16] Starting deployment: 0.1.2-046d1c8 (046d1c87736b45f4bcb424d54e2219bc5eb0067e)
+[2026-12-04 23:59:40] SUCCESS: Deployment 0.1.2-046d1c8 passed the health gate.
+[2026-12-05 00:20:48] Previous deployment: 0.1.2-046d1c8 (046d1c87736b45f4bcb424d54e2219bc5eb0067e)
+[2026-12-05 00:20:48] Starting deployment: 0.1.2-592a82d (592a82d17729ee72ac366412eabc123abe7d8298)
+[2026-12-05 00:21:12] SUCCESS: Deployment 0.1.2-592a82d passed the health gate.
+[2026-12-05 00:22:10] Previous deployment: 0.1.2-592a82d (592a82d17729ee72ac366412eabc123abe7d8298)
+[2026-12-05 00:22:10] Starting deployment: 0.1.2-69b58ab (69b58ab7894646eef549d3b8529c6f3830bbd738)
+[2026-12-05 00:22:44] SUCCESS: Deployment 0.1.2-69b58ab passed the health gate.
+[2026-12-05 02:12:47] Previous deployment: 0.1.2-69b58ab (69b58ab7894646eef549d3b8529c6f3830bbd738)
+[2026-12-05 02:12:47] Starting deployment: 0.1.2-fcb96db (fcb96db70868bda914aa70c796724d33e254a372)
+[2026-12-05 02:13:11] SUCCESS: Deployment 0.1.2-fcb96db passed the health gate.
+[2026-12-05 02:50:19] Previous deployment: 0.1.2-fcb96db (fcb96db70868bda914aa70c796724d33e254a372)
+[2026-12-05 02:50:19] Starting deployment: 0.1.2-4aaaece (4aaaece6761d00c82439857d20a98a6cf5a4b11f)
+[2026-12-05 02:50:43] SUCCESS: Deployment 0.1.2-4aaaece passed the health gate.
+[2026-12-05 02:56:05] Previous deployment: 0.1.2-4aaaece (4aaaece6761d00c82439857d20a98a6cf5a4b11f)
+[2026-12-05 02:56:05] Starting deployment: 0.1.2-4aaaece (4aaaece6761d00c82439857d20a98a6cf5a4b11f)
+[2026-12-05 02:56:09] SUCCESS: Deployment 0.1.2-4aaaece passed the health gate.
+
+===== CONTAINER STATUS =====
+NAME                  IMAGE                                   COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+formflow-backend-1    uwaky/formflow-backend:0.1.2-4aaaece    "docker-entrypoint.s…"   backend    7 minutes ago   Up 7 minutes (healthy)   3000/tcp
+formflow-database-1   postgres:16-alpine                      "docker-entrypoint.s…"   database   5 hours ago     Up 5 hours (healthy)     5432/tcp
+formflow-frontend-1   uwaky/formflow-frontend:0.1.2-4aaaece   "/docker-entrypoint.…"   frontend   7 minutes ago   Up 7 minutes (healthy)   80/tcp, 0.0.0.0:80->8080/tcp, [::]:80->8080/tcp
