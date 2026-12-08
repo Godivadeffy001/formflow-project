@@ -1,46 +1,102 @@
 # FormFlow – Cloud-Native Form Builder
 
-## 1. Project Overview
+FormFlow is a web-based form builder and submission-management application. It allows users to create forms, define field types, collect responses, and retrieve submitted data.
 
-FormFlow is a web-based form builder and submission management application. It allows users to create forms, define different field types, collect responses, and retrieve submitted data.
+This repository also demonstrates a Cloud DevOps deployment workflow for a containerized three-tier application using Docker, Docker Compose, Docker Hub, AWS EC2, and GitHub Actions.
 
-This project demonstrates the deployment and operation of a containerized, multi-service application using Docker, Docker Compose, Microsoft Azure, Docker Hub, and GitHub Actions.
-
-The project focuses on practical Cloud DevOps implementation, including:
+The project covers:
 
 - Application containerization.
-- Container image management.
-- Cloud virtual machine provisioning.
-- Automated CI/CD pipelines.
-- Remote application deployment.
-- Health checks and service verification.
-- Deployment rollback and recovery.
-- Incident investigation and documentation.
+- Versioned Docker image builds and publishing.
+- Cloud virtual-machine deployment.
+- Automated CI/CD.
+- Application and database health checks.
+- Deployment failure handling and rollback.
+- Incident investigation and technical documentation.
+
+> **Deployment note:** The documented cloud deployment is on AWS EC2 (Ubuntu 22.04 LTS). It is not an Azure deployment. The current implementation is a single-VM Docker Compose deployment; it should not be described as a blue/green or guaranteed zero-downtime deployment.
+
+---
+
+## Table of Contents
+
+1. [Project Overview](#1-project-overview)
+2. [Application Architecture](#2-application-architecture)
+3. [Technology Stack](#3-technology-stack)
+4. [Application Features](#4-application-features)
+5. [Project Structure](#5-project-structure)
+6. [Local Development](#6-local-development)
+7. [REST API Documentation](#7-rest-api-documentation)
+8. [Environment Configuration and Secrets](#8-environment-configuration-and-secrets)
+9. [Docker Containerization](#9-docker-containerization)
+10. [AWS Cloud Infrastructure](#10-aws-cloud-infrastructure)
+11. [Continuous Integration and Continuous Deployment](#11-continuous-integration-and-continuous-deployment)
+12. [Deployment and Health Verification](#12-deployment-and-health-verification)
+13. [Deployment Rollback and Recovery](#13-deployment-rollback-and-recovery)
+14. [Incident Management and Troubleshooting](#14-incident-management-and-troubleshooting)
+15. [Security Considerations](#15-security-considerations)
+16. [Capstone Deliverables Checklist](#16-capstone-deliverables-checklist)
+17. [Project Evidence](#17-project-evidence)
+18. [Project Outcome](#18-project-outcome)
+19. [Future Improvements](#19-future-improvements)
+
+---
+
+## 1. Project Overview
+
+FormFlow provides a browser-based interface for creating forms and collecting submissions. Its application architecture separates the user interface, API/business logic, and persistent database into independent services.
+
+The DevOps implementation packages the frontend and backend as Docker images, uses Docker Compose to run the services together, publishes versioned images to Docker Hub, and deploys them to an AWS EC2 virtual machine through GitHub Actions.
+
+A release is identifiable by its application version and Git commit. The deployment script records the previously running release and attempts to restore it if a candidate deployment fails its health gate.
 
 ## 2. Application Architecture
 
-FormFlow uses a three-tier architecture consisting of a frontend, backend API, and PostgreSQL database.
+FormFlow uses a three-tier architecture.
 
 ### Frontend
-- Built with React, TypeScript, Vite, and Tailwind CSS.
-- Served through Nginx.
-- Accessible through HTTP on port 80.
-- Nginx forwards API requests to the backend.
 
-### Backend
+- Built with React, TypeScript, and Vite.
+- Styled with Tailwind CSS.
+- Packaged in a separate Docker image.
+- Served by Nginx in the deployed container.
+- Exposed publicly through HTTP port `80`.
+- Nginx routes API requests to the backend service over the Docker network.
+
+### Backend API
+
 - Built with Node.js, TypeScript, and Express.
-- Uses PostgreSQL for persistent data storage.
-- Provides REST API endpoints for form creation, retrieval, deletion, and submissions.
-- Exposes an application health endpoint on port 3000.
+- Provides REST endpoints for forms and submissions.
+- Connects to PostgreSQL using the internal Docker network.
+- Listens on port `4000` in the container.
+- Exposes `GET /api/health` for application and database health verification.
 
 ### Database
+
 - Uses PostgreSQL 16 Alpine.
-- Stores forms, form fields, submissions, and responses.
-- Uses a Docker volume to preserve database data across container restarts and application deployments.
+- Stores forms, fields, submissions, and responses.
+- Uses a named Docker volume for persistent database storage.
+- Is not published as a public internet-facing service; the application accesses it over the Docker network.
 
-### Architecture Flow
+### Request flow
 
-Browser → Nginx Frontend → Backend API → PostgreSQL Database
+```text
+User's browser
+     |
+     | HTTP :80
+     v
+Frontend container (Nginx + React)
+     |
+     | /api requests over Docker network
+     v
+Backend container (Node.js + Express :4000)
+     |
+     | PostgreSQL connection :5432
+     v
+PostgreSQL database
+```
+
+The frontend, backend, and database are separate services so that each tier has a clear responsibility and can be built, configured, and restarted independently.
 
 ## 3. Technology Stack
 
@@ -48,112 +104,171 @@ Browser → Nginx Frontend → Backend API → PostgreSQL Database
 |---|---|
 | Frontend | React, TypeScript, Vite, Tailwind CSS |
 | Backend | Node.js, TypeScript, Express |
-| Database | PostgreSQL 16 |
-| Web Server | Nginx |
+| Database | PostgreSQL 16 Alpine |
+| Web server | Nginx |
 | Containerization | Docker |
-| Container Orchestration | Docker Compose |
-| Image Registry | Docker Hub |
-| Cloud Platform | Microsoft Azure |
-| Virtual Machine | Ubuntu 24.04 |
+| Container orchestration | Docker Compose |
+| Image registry | Docker Hub |
+| Cloud platform | Amazon Web Services (AWS) |
+| Compute | Amazon EC2 |
+| Server operating system | Ubuntu 22.04 LTS |
 | CI/CD | GitHub Actions |
-| Version Control | Git and GitHub |
+| Version control | Git and GitHub |
 | Deployment | SSH and Bash |
-| Monitoring | Docker health checks, application health endpoint and deployment logs |
+| Health verification | Docker health checks, HTTP health endpoint, deployment logs |
 
 ## 4. Application Features
 
+The application supports the following form-management capabilities:
+
 - Create forms with titles and descriptions.
 - Add ordered form fields.
-- Support short text, long text, number, select, radio, and checkbox fields.
-- Mark form fields as required.
+- Mark fields as required.
 - Configure options for selection-based fields.
-- Retrieve forms using their unique slugs.
-- Submit responses to published forms.
+- Retrieve a form using its slug.
+- Submit responses to a form.
 - Validate submitted responses.
 - Retrieve submissions associated with a form.
 - Delete forms and their associated records.
 
+Supported field types documented by the application include:
+
+- `short_text`
+- `long_text`
+- `number`
+- `select`
+- `radio`
+- `checkbox`
+
 ## 5. Project Structure
 
+The main project files and folders are organized as follows:
+
 ```text
-FormFlow/
+formflow-project/
 ├── .github/
 │   └── workflows/
 │       └── ci-cd.yml
 ├── backend/
 │   ├── Dockerfile
+│   ├── package.json
 │   └── src/
 ├── database/
 │   └── init.sql
 ├── deploy/
 │   └── deploy.sh
+├── docs/
+│   ├── design-worksheet.md
+│   └── incident-report.md
 ├── evidence/
+│   └── deployment and testing screenshots/logs
 ├── frontend/
 │   ├── Dockerfile
-│   └── nginx.conf
+│   ├── nginx.conf
+│   ├── package.json
+│   └── src/
 ├── infra/
 │   └── provision-vm.sh
-├── docker-compose.yml
 ├── .env.example
 ├── .gitignore
+├── docker-compose.yml
+├── package.json
 ├── README.md
 └── VERSION
 ```
+
+Generated folders such as `node_modules/` and build output such as `dist/` may exist locally but are not source files to commit. The production `.env` file and private key files must remain outside version control.
 
 ## 6. Local Development
 
 ### Prerequisites
 
-Install the following tools before running the application locally:
+Install the following tools:
 
-- Node.js and npm.
-- PostgreSQL 13 or later.
 - Git.
-- Docker and Docker Compose (for containerized execution).
+- Node.js and npm.
+- Docker Engine or Docker Desktop.
+- Docker Compose.
 
-### Clone the Repository
+A local PostgreSQL installation is only needed if you choose to run the backend directly against a separately managed database. For the containerized setup, Docker Compose can run the database service.
+
+### Clone the repository
 
 ```bash
-git clone https://github.com/Utypixels/FormFlow-Individual.git
-cd FormFlow
+git clone https://github.com/Godivadeffy001/formflow-project.git
+cd formflow-project
 ```
 
-### Install Dependencies
+### Install dependencies
+
+From the repository root:
 
 ```bash
 npm install
 ```
 
-Install the application dependencies using the scripts and package configuration provided in the repository.
+If the repository's package scripts require installation in individual workspaces, follow the scripts declared in the root and application `package.json` files.
 
-### Database Setup
+### Configure environment variables
 
-Create a PostgreSQL database and configure the database connection using the `DATABASE_URL` environment variable.
-
-Initialize the database schema:
+Create a local environment file from the example:
 
 ```bash
-psql "$DATABASE_URL" -f database/init.sql
+cp .env.example .env
 ```
 
-### Run the Application
+On Windows PowerShell, use:
 
-Start the backend development server:
-
-```bash
-npm run dev
+```powershell
+Copy-Item .env.example .env
 ```
 
-Start the frontend development server using the frontend development configuration.
+Set appropriate local development values in `.env`. Do not copy production credentials into a shared environment, commit `.env`, or paste its contents into issue reports.
 
-Default development ports:
+### Run the application
 
-| Service | Port |
+Use the development scripts defined in the root and application `package.json` files. The documented development ports are:
+
+| Service | Development port |
 |---|---:|
-| Frontend | 5173 |
-| Backend API | 4000 |
+| Frontend (Vite) | `5173` |
+| Backend API | `4000` |
 
-### Available Project Scripts
+The backend API base URL for local development is:
+
+```text
+http://localhost:4000/api
+```
+
+To run the containerized stack instead, configure the required variables and start the services with:
+
+```bash
+docker compose up -d --build
+```
+
+Check service status:
+
+```bash
+docker compose ps
+```
+
+View service logs:
+
+```bash
+docker compose logs --tail=100
+```
+
+To stop the stack:
+
+```bash
+docker compose down
+```
+
+Do not add `-v` to the `docker compose down` command unless you intentionally want to remove the named database volume and its stored data.
+
+### Project scripts
+
+The repository documents these root-level scripts. Confirm the current `package.json` if scripts are changed:
 
 | Command | Purpose |
 |---|---|
@@ -164,36 +279,38 @@ Default development ports:
 
 ## 7. REST API Documentation
 
-The FormFlow backend exposes REST API endpoints for managing forms and submissions.
+The backend exposes REST endpoints for managing forms and submissions.
 
-Base URL (local development):
+**Local development base URL:**
 
 ```text
 http://localhost:4000/api
 ```
 
-### API Endpoints
+**Deployed application:** API requests are routed through the frontend's public HTTP endpoint using the `/api` path.
+
+### API endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/health` | Check application and database health |
-| GET | `/api/forms` | Retrieve all forms |
-| POST | `/api/forms` | Create a new form |
-| GET | `/api/forms/:slug` | Retrieve a form using its slug |
-| DELETE | `/api/forms/:id` | Delete a form |
-| POST | `/api/forms/:slug/submissions` | Submit responses to a form |
-| GET | `/api/forms/:id/submissions` | Retrieve submissions for a form |
+| `GET` | `/api/health` | Check application and database health |
+| `GET` | `/api/forms` | Retrieve forms |
+| `POST` | `/api/forms` | Create a form |
+| `GET` | `/api/forms/:slug` | Retrieve a form by slug |
+| `DELETE` | `/api/forms/:id` | Delete a form |
+| `POST` | `/api/forms/:slug/submissions` | Submit responses to a form |
+| `GET` | `/api/forms/:id/submissions` | Retrieve submissions for a form |
 
-### Create a Form
+### Create a form
 
-**Request:**
+**Request**
 
 ```http
 POST /api/forms
 Content-Type: application/json
 ```
 
-Example request body:
+**Example body**
 
 ```json
 {
@@ -216,16 +333,16 @@ Example request body:
 
 Form creation and its ordered fields are stored in a database transaction.
 
-### Submit a Form
+### Submit a form
 
-**Request:**
+**Request**
 
 ```http
 POST /api/forms/:slug/submissions
 Content-Type: application/json
 ```
 
-Example request body:
+**Example body**
 
 ```json
 {
@@ -235,208 +352,220 @@ Example request body:
 }
 ```
 
-The `answers` object contains field IDs and their corresponding submitted values. Values may be text, numbers, or arrays, depending on the field type.
+The `answers` object contains field IDs and their submitted values. Depending on the field type, a value may be text, a number, or an array.
 
-### Retrieve Submissions
+### Retrieve submissions
 
-**Request:**
+**Request**
 
 ```http
 GET /api/forms/:id/submissions
 ```
 
-The response contains the form information, its fields, and its submissions. Answers are associated with their respective field IDs.
+The response contains form information, fields, and submissions. Answers are associated with their respective field IDs.
 
 ### Validation
 
-The backend validates submitted responses before storing them.
+The backend validates submitted responses before storing them. Invalid submissions are documented to return HTTP `422` with a `details` object identifying validation errors by field ID.
 
-Invalid submissions return HTTP `422` with a `details` object identifying validation errors by field ID.
+## 8. Environment Configuration and Secrets
 
-### Supported Field Types
+The `.env.example` file documents the environment-variable template used by the project. Create a private `.env` file for local or server configuration using that template.
 
-- `short_text`
-- `long_text`
-- `number`
-- `select`
-- `radio`
-- `checkbox`
+Environment variables documented for the deployment include:
 
-| Variable | Description |
+| Variable | Purpose |
 |---|---|
-| `DOCKERHUB_USER` | Docker Hub username |
-| `DB_PASSWORD` | Database password used by the application configuration |
+| `DOCKERHUB_USER` | Docker Hub username used by deployment configuration |
+| `DB_PASSWORD` | Database password used by application/deployment configuration |
 | `APP_VERSION` | Application release version |
 | `GIT_SHA` | Git commit identifier |
-| `POSTGRES_USER` | PostgreSQL database username |
-| `POSTGRES_PASSWORD` | PostgreSQL database password |
+| `POSTGRES_USER` | PostgreSQL username |
+| `POSTGRES_PASSWORD` | PostgreSQL password |
 | `POSTGRES_DB` | PostgreSQL database name |
 
-**Security note:** The production `.env` file must remain private and must never be committed to GitHub. Use secure GitHub repository secrets for CI/CD credentials.
+The deployment Compose configuration and deployment script may also use image-tag variables to select the exact frontend and backend image versions. Keep those names consistent with the checked-in `.env.example`, `docker-compose.yml`, and `deploy/deploy.sh`.
+
+### GitHub Actions secrets
+
+The CI/CD workflow uses GitHub repository secrets for credentials:
+
+| GitHub secret | Purpose |
+|---|---|
+| `DOCKERHUB_USERNAME` | Docker Hub account username |
+| `DOCKERHUB_TOKEN` | Docker Hub access token |
+| `VM_HOST` | EC2 public IP address or hostname |
+| `VM_USER` | SSH login user on the EC2 instance |
+| `VM_SSH_KEY` | Private SSH key used by the workflow |
+
+These secrets must be configured in the repository's **Settings → Secrets and variables → Actions** area. Never put secret values in this README, source code, screenshots, or workflow files.
+
+### Secret-handling rules
+
+- Keep `.env` and backup environment files out of Git.
+- Keep private SSH keys out of Git.
+- Commit `.env.example` only when it contains placeholders and non-secret configuration.
+- Use GitHub Actions secrets for CI/CD credentials.
+- Rotate any credential that is accidentally exposed.
 
 ## 9. Docker Containerization
 
-FormFlow is containerized using Docker to provide consistent application environments.
+FormFlow uses Docker to package the frontend and backend into separate application images. PostgreSQL is run from the official PostgreSQL image.
 
-The application uses separate Docker images for the frontend and backend.
+### Application images
 
-### Docker Images
+The Docker Hub image repositories are:
 
-- Frontend image: `formflow-frontend`
-- Backend image: `formflow-backend`
+- `uwaky/formflow-frontend`
+- `uwaky/formflow-backend`
 
-Both images are tagged using the application version and commit information during the CI/CD build process.
+The CI/CD workflow builds and pushes versioned images. The tag format combines the application version and a short Git commit SHA:
+
+```text
+<VERSION>-<SHORT_COMMIT_SHA>
+```
+
+For example, a deployment built from version `0.1.2` and commit `c701800` used:
+
+```text
+uwaky/formflow-frontend:0.1.2-c701800
+uwaky/formflow-backend:0.1.2-c701800
+```
+
+Do not rely on the mutable `latest` tag as the only release identifier. A version-plus-commit tag makes it possible to identify the exact application build.
 
 ### Docker Compose
 
-Docker Compose manages the three application services:
+Docker Compose runs the three application tiers together:
 
 | Service | Responsibility |
 |---|---|
-| `frontend` | Serves the React application through Nginx |
-| `backend` | Handles API requests and application logic |
-| `database` | Stores application data using PostgreSQL |
+| Frontend | Serves the React application through Nginx on host port `80` |
+| Backend | Handles API requests and application logic on container port `4000` |
+| Database | Stores application data using PostgreSQL 16 |
 
-### Persistent Storage
+The backend and database communicate over the internal Compose network. The database is not intended to be exposed directly to the public internet.
 
-The PostgreSQL service uses a named Docker volume called `postgres_data`.
+### Persistent storage
 
-This allows database records to remain available when application containers are recreated or restarted.
+The PostgreSQL service uses a named Docker volume configured in `docker-compose.yml`. This allows database files to survive ordinary container recreation and restarts.
 
-### Container Health Checks
+A normal `docker compose down` does not remove named volumes. Avoid `docker compose down -v` unless deleting the database volume is intentional.
 
-Docker Compose defines health checks for the database, backend, and frontend.
+Application rollback restores application images; it does not automatically reverse database schema migrations. Database backups and schema migration strategy must be managed separately.
 
-The backend health check verifies application availability and database connectivity. The frontend and database also have their own service health checks.
+### Container health checks
+
+The Compose configuration includes service health checks. The database check uses PostgreSQL readiness, and the backend check calls the backend health endpoint. The deployment health gate uses application health to decide whether the candidate release is acceptable.
 
 ## 10. AWS Cloud Infrastructure
 
-FormFlow is deployed on an Amazon Web Services (AWS) EC2 virtual machine running Ubuntu 22.04 LTS.
+FormFlow is deployed on an AWS EC2 virtual machine running Ubuntu 22.04 LTS.
 
-The EC2 instance hosts the Docker Compose application, including the frontend, backend API, and PostgreSQL database.
-
-### Infrastructure Configuration
+### Infrastructure configuration
 
 | Component | Configuration |
 |---|---|
-| Cloud provider | Amazon Web Services (AWS) |
+| Cloud provider | Amazon Web Services |
 | Compute service | Amazon EC2 |
+| AWS region | `eu-north-1` (Europe/Stockholm) |
 | Operating system | Ubuntu 22.04 LTS |
-| Instance type | t3.micro |
-| AWS region | eu-north-1 (Europe Stockholm) |
-| Container runtime | Docker |
+| Instance type | `t3.micro` |
+| Container runtime | Docker Engine |
 | Orchestration | Docker Compose |
-| Public application port | 80 |
-| Backend container port | 3000 |
-| Database | PostgreSQL 16 |
+| Public application port | TCP `80` |
+| Backend container port | `4000` |
+| PostgreSQL port | `5432` on the internal Docker network |
 
-### Infrastructure Provisioning
+The EC2 instance hosts the frontend, backend, and PostgreSQL containers. The frontend is the public entry point. The backend and database are intended to communicate over the private Docker network.
 
-The project includes an AWS infrastructure provisioning script:
+### Infrastructure provisioning
+
+The repository contains the AWS provisioning script:
 
 ```text
 infra/provision-vm.sh
 ```
 
-The script uses the AWS CLI to automate EC2 infrastructure provisioning.
+The script is intended to automate EC2 provisioning using the AWS CLI. Its configuration covers the EC2 instance, Ubuntu image, SSH access, security group, and HTTP access.
 
-The provisioning process includes:
+The AWS environment used for the deployment was created in `eu-north-1`. Do not rerun provisioning against an existing environment unless you intend to create or replace infrastructure and have reviewed the script's effects.
 
-- EC2 instance creation.
-- Ubuntu 22.04 operating system selection.
-- SSH key-based access.
-- Security group configuration.
-- HTTP access through port 80.
+### Network access
 
-### Application Deployment
-
-The production application runs on the EC2 instance using Docker Compose.
-
-The frontend is publicly accessible through the instance's public IP address over HTTP port 80.
-
-The backend and database communicate through internal Docker networks.
+The application is accessed through HTTP port `80`. SSH port `22` is used for administration and automated deployment. Restrict SSH ingress to trusted source IP ranges wherever possible. Do not expose PostgreSQL port `5432` publicly.
 
 ## 11. Continuous Integration and Continuous Deployment
 
-FormFlow uses GitHub Actions to automate Docker image building, publishing, deployment, and public application verification.
+GitHub Actions automates the build, publish, deployment, and verification process.
 
-The workflow is located at:
+Workflow file:
 
 ```text
 .github/workflows/ci-cd.yml
 ```
 
-### Pipeline Triggers
+### Workflow triggers
 
 The workflow supports:
 
-- Automatic execution when code is pushed to the `main` branch.
-- Manual execution through GitHub Actions using `workflow_dispatch`.
-- Controlled deployment failure simulation through the `simulate_failure` input.
+- Automatic execution when changes are pushed to `main`.
+- Manual execution through `workflow_dispatch`.
+- A manual `simulate_failure` input used to test the deployment rollback path.
 
-### CI/CD Pipeline Stages
+### Pipeline stages
 
-**1. Build and Publish**
+#### 1. Build and publish
 
-- Checks out the repository.
-- Reads the application version from the `VERSION` file.
-- Generates an image tag using the application version and short Git commit SHA.
-- Configures Docker Buildx.
-- Authenticates with Docker Hub using GitHub repository secrets.
-- Builds and pushes the backend and frontend images.
-- Includes application version and Git commit information in the image build arguments.
+The build job:
 
-**2. Deploy**
+1. Checks out the repository.
+2. Reads the application version from `VERSION`.
+3. Generates an image tag from the version and short Git commit SHA.
+4. Configures Docker Buildx.
+5. Authenticates with Docker Hub using GitHub repository secrets.
+6. Builds the frontend and backend images.
+7. Pushes both versioned images to Docker Hub.
 
-- Establishes an SSH connection to the deployment virtual machine.
-- Transfers the Docker Compose configuration, deployment script, and database initialization file.
-- Executes `deploy/deploy.sh` on the remote server.
-- Passes the generated image tag and Git commit SHA to the deployment script.
-- Supports controlled failure simulation for rollback testing.
+#### 2. Deploy
 
-**3. Verify**
+The deployment job:
 
-- Waits for the application to initialize.
-- Sends HTTP requests to the public application endpoint.
-- Retries verification when the application is temporarily unavailable.
-- Fails the workflow if the public application cannot be reached.
+1. Connects to the EC2 instance over SSH.
+2. Transfers the Compose configuration, deployment script, and database initialization file.
+3. Passes the image tag and Git commit identifier to the remote deployment process.
+4. Runs `deploy/deploy.sh` on the EC2 instance.
+5. Uses the failure-simulation input when a controlled rollback test is requested.
 
-### GitHub Actions Secrets
+#### 3. Verify
 
-The workflow uses the following repository secrets:
+The verification job sends an HTTP request to the public application endpoint and retries while the application initializes. The workflow fails if the public endpoint does not become available within the configured verification period.
 
-| Secret | Purpose |
-|---|---|
-| `DOCKERHUB_USERNAME` | Docker Hub username |
-| `DOCKERHUB_TOKEN` | Docker Hub access token |
-| `VM_SSH_KEY` | SSH private key |
-| `VM_HOST` | Deployment VM public IP or hostname |
-| `VM_USER` | Deployment VM username |
+A successful workflow run demonstrates that the pipeline completed its configured stages. The deliberate rollback test is expected to make the candidate deployment workflow fail at the health gate while the remote deployment script restores the previous release.
 
-These credentials are stored in GitHub repository secrets rather than hardcoded into the workflow.
-## 12. Deployment and Application Health Verification
+## 12. Deployment and Health Verification
 
-FormFlow uses an automated deployment script located at:
+The remote deployment script is:
 
 ```text
 deploy/deploy.sh
 ```
 
-The script manages application updates on the Azure virtual machine.
+It is executed on the AWS EC2 instance by the GitHub Actions deployment job.
 
-### Deployment Process
+### Deployment sequence
 
-The deployment process includes:
+The deployment process performs the following high-level operations:
 
-1. Loading the deployment environment variables.
-2. Identifying the previously running application version.
-3. Pulling the required Docker images.
-4. Starting or updating application services.
-5. Waiting for the application health checks.
-6. Confirming that the backend and database are operational.
-7. Reporting the deployment result.
+1. Loads the deployment configuration.
+2. Identifies and records the currently running application version.
+3. Pulls the requested frontend and backend images.
+4. Starts or recreates the application services with the candidate image tag.
+5. Waits for the service health checks.
+6. Checks the backend health gate, including database connectivity.
+7. Records the deployment result in the deployment log.
 
-### Application Health Endpoint
+### Backend health endpoint
 
 The backend exposes:
 
@@ -444,176 +573,217 @@ The backend exposes:
 GET /api/health
 ```
 
-The health endpoint provides information about:
+The endpoint is used by the backend health check and deployment health gate to verify that the API is responding and the database connection is available.
 
-- Application status.
-- Database connectivity.
-- Application version.
-- Git commit identifier.
+To check it locally on the EC2 instance:
 
-A successful health response confirms that the backend is operational and connected to PostgreSQL.
+```bash
+curl -i http://localhost:4000/api/health
+```
 
-### Public Application Verification
+The deployed frontend is exposed on host port `80`. The GitHub Actions workflow also performs an external HTTP check against the public application endpoint.
 
-The frontend is accessible through the Azure VM's public IP address over HTTP port 80.
+### Useful server commands
 
-The GitHub Actions workflow also performs an external HTTP verification after deployment.
+Run these commands on the **EC2 Ubuntu server**, from the project deployment directory:
 
-### Deployment and Automatic Rollback
+```bash
+docker compose ps
+docker compose logs --tail=100
+docker compose logs --tail=100 backend
+docker compose logs --tail=100 frontend
+```
 
-FormFlow uses a Bash deployment script located at:
+The Compose service names in log commands must match the service names in the checked-in `docker-compose.yml`.
+
+## 13. Deployment Rollback and Recovery
+
+FormFlow includes automatic rollback handling in:
 
 ```text
 deploy/deploy.sh
 ```
 
-The script supports versioned deployments and automatic rollback.
+Before deploying a candidate release, the script records the previously running application image tag and Git commit. It then deploys the candidate images and evaluates the health gate.
 
-Before deploying a new release, it identifies the currently running backend image and records its image tag and Git commit SHA.
+If the candidate deployment fails the health gate, the script attempts to restore the previously running application version.
 
-The deployment process then:
+### Rollback test mechanism
 
-1. Validates the deployment configuration.
-2. Records the previous application version.
-3. Pulls the candidate Docker images.
-4. Starts the new application containers.
-5. Executes the backend health gate.
-6. Verifies that the application reports a healthy status and an established database connection.
+The GitHub Actions workflow includes a manual `simulate_failure` input. When enabled, the workflow builds a candidate tag with a `-fault-test` suffix and passes the `force-fail` argument to the deployment script. The deployment script deliberately fails the health gate so that the rollback logic can be exercised.
 
-If image retrieval, container startup or the health gate fails, the script attempts to restore the previous application version.
+### Rollback test performed
 
-### Rollback Verification
+The controlled rollback test was performed against the AWS EC2 deployment.
 
-The deployment script supports controlled failure simulation using the `force-fail` argument.
+The deployment log recorded the following sequence:
 
-This allows the deployment pipeline to test whether a failed candidate deployment triggers restoration of the previous working version.
+```text
+Previous deployment: 0.1.2-c701800
+Starting deployment: 0.1.2-c701800-fault-test
+FAILED: Deliberate health-gate failure requested for testing.
+Starting rollback to 0.1.2-c701800
+REVERTED: Successfully restored 0.1.2-c701800
+```
 
-A successful rollback is recorded in `deploy.log` with the `REVERTED` status.
+After rollback, the frontend, backend, and database containers were reported as healthy, with the frontend and backend restored to image tag `0.1.2-c701800`.
 
-Rollback testing must be performed with the previous Docker images available in Docker Hub and verified application health.
+This is a controlled failure test: the candidate release is intentionally rejected by the health gate. It verifies the rollback path; it is not evidence that a naturally occurring application defect was introduced.
+
+### Manual verification after rollback
+
+On the EC2 server, inspect the running containers:
+
+```bash
+docker compose ps
+```
+
+Inspect the deployment history:
+
+```bash
+tail -n 100 /opt/formflow/deploy.log
+```
+
+A successful rollback should show a `REVERTED` log entry and the previously deployed image tag should be running again. Confirm the services are healthy after recovery.
+
+### Rollback limitations
+
+- The previous frontend and backend images must remain available in Docker Hub.
+- The rollback restores application images and configuration; it does not automatically undo database schema changes.
+- Database backup and restore must be handled separately.
+- The current deployment is an in-place update on one EC2 instance. It does not provide a separate blue/green environment or a zero-downtime guarantee.
+
 ## 14. Incident Management and Troubleshooting
 
-Incident management was included as part of the FormFlow Cloud DevOps implementation.
+Incident management is part of the FormFlow DevOps work. The project includes an incident report and evidence of investigation and recovery.
 
-The project involved investigating application failures, identifying their causes, restoring service, and documenting the recovery process.
+The written incident report is stored at:
 
-### Database Authentication Incident
+```text
+docs/incident-report.md
+```
 
-A database authentication failure was investigated during the project.
+### Database authentication incident
 
-The incident involved:
+A database authentication failure was investigated during the project. The investigation included checking service status and application/database logs, reviewing the database authentication configuration, correcting the configuration, restarting affected services, and verifying recovery.
 
-- Identifying the database connection failure.
-- Inspecting container status and application logs.
-- Investigating the database authentication configuration.
-- Correcting the configuration.
-- Restarting the affected services.
-- Verifying database connectivity and application health after recovery.
+Supporting screenshots and logs are stored in `evidence/`. Refer to the incident report for the symptom, investigation trail, root cause, fix, and design reflection.
 
-Evidence of the incident investigation and recovery is available in the `evidence/` directory.
+### Deployment failure test
 
-### Deployment Failure Testing
+The controlled deployment failure test demonstrated:
 
-The deployment workflow supports controlled failure simulation through its manual workflow input.
+- Detection of a failed candidate deployment.
+- A failing deployment health gate.
+- Invocation of the automatic rollback procedure.
+- Restoration of the previous application image tag.
+- Healthy frontend, backend, and database containers after recovery.
 
-This was used to demonstrate:
+### Troubleshooting commands
 
-- Failed deployment detection.
-- Health-gate verification.
-- Automatic rollback.
-- Recovery of the previously running application version.
+Run on the EC2 Ubuntu server:
+
+```bash
+docker compose ps
+docker compose logs --tail=100
+docker compose logs --tail=100 backend
+docker compose logs --tail=100 database
+curl -i http://localhost:4000/api/health
+```
+
+If a service name differs in the Compose file, use the service name defined there. Do not share `.env` values or unredacted credentials when sharing diagnostic output.
 
 ## 15. Security Considerations
 
-The project applies several basic infrastructure and application security practices.
+The project uses the following security practices:
 
-- SSH key-based authentication for VM access.
-- GitHub Actions secrets for deployment credentials.
-- Environment variables for sensitive configuration.
-- `.gitignore` protection for local environment files.
-- Database access through internal Docker networking.
-- Restricted inbound network access through Azure Network Security Group rules.
-- Parameterized SQL queries in backend database operations.
+- SSH key-based access to the EC2 instance.
+- GitHub Actions secrets for CI/CD credentials.
+- Environment variables for deployment configuration.
+- `.gitignore` rules for local environment files and private keys.
+- Internal Docker networking for backend-to-database communication.
+- No public database port is required for normal application access.
 - Separate frontend, backend, and database services.
 
-### Current Deployment Security Limitation
+### Current security limitations
 
-The public frontend is currently served over HTTP on port 80.
+- The public frontend is served over HTTP on port `80`; HTTPS/TLS has not been configured.
+- SSH access must be restricted to trusted source IP ranges. Avoid leaving SSH open to the entire internet.
+- A single EC2 instance is a simple capstone deployment, not a highly available production architecture.
+- Automated database backup and restore testing should be added before production use.
 
-HTTPS/TLS configuration has not been implemented as part of the current deployment.
+For a production deployment, configure HTTPS, tighten network access, rotate credentials, apply least-privilege access, and implement tested database backups.
 
-For a production deployment, HTTPS, stronger access controls, secure secret rotation, and regular database backups should be implemented.
+## 16. Capstone Deliverables Checklist
 
-## 16. Project Evidence
+The following checklist maps the implementation to the project deliverables. Check the repository and evidence folder before final submission to ensure every item is present.
 
-The `evidence/` directory contains screenshots documenting the implementation, testing, deployment, and recovery activities completed during the FormFlow project.
+- [x] Frontend Dockerfile.
+- [x] Backend Dockerfile.
+- [x] Docker Compose configuration for the three application tiers.
+- [x] GitHub Actions workflow for image build, publish, deployment, and verification.
+- [x] Versioned Docker image tags using application version and commit identity.
+- [x] Phase 0 design worksheet at `docs/design-worksheet.md`.
+- [x] Incident report at `docs/incident-report.md`.
+- [x] AWS EC2 deployment on Ubuntu 22.04 LTS.
+- [x] Successful CI/CD deployment.
+- [x] Controlled failed-deployment and rollback test.
+- [x] Evidence of rollback log and restored healthy containers.
+- [ ] Final clean-clone test of all scripts and deployment instructions, if not yet recorded as a separate evidence item.
+- [ ] Final submission review to confirm every screenshot and log is committed and readable.
 
-The evidence is organized around the major project milestones.
+The checklist distinguishes implemented and demonstrated items from final packaging/review tasks. Do not mark a deliverable complete unless its file or evidence is actually present in the repository.
 
-### Application Development and Containerization
+## 17. Project Evidence
 
-- Application API endpoint verification.
-- Frontend application accessibility.
-- Backend and frontend Dockerfiles.
-- Docker image builds and image inspection.
-- Application version and commit verification.
+The `evidence/` directory contains screenshots and logs from application development, containerization, deployment, incident investigation, and rollback testing.
 
-### Cloud Infrastructure and Deployment
+Evidence includes items such as:
 
-- Azure virtual machine provisioning.
-- VM Docker and environment configuration.
-- GitHub Actions secrets configuration.
-- Successful CI/CD execution.
-- Public application accessibility.
-- External network security configuration.
+- CI/CD success screenshot.
+- Failed GitHub Actions run from the controlled failure test.
+- Deployment health-gate failure and rollback log.
+- Previous image tag restored after rollback.
+- Healthy containers after rollback.
+- Database authentication incident investigation and recovery evidence.
 
-### CI/CD, Rollback and Incident Recovery
+Use the actual filenames in `evidence/` when preparing the final submission. Screenshots should show relevant command output or workflow status while hiding credentials, private keys, and sensitive environment values.
 
-- Automatic GitHub Actions execution.
-- Failed deployment workflow.
-- Health-gate rollback verification.
-- Previous application version restoration.
-- Database data preservation during rollback.
-- Database authentication incident investigation.
-- Database recovery verification.
+## 18. Project Outcome
 
-The screenshots serve as supporting evidence of the practical implementation and testing activities.
+FormFlow demonstrates an end-to-end Cloud DevOps workflow for a containerized three-tier application.
 
-## 17. Project Outcome
+The completed work includes:
 
-The FormFlow project demonstrates the implementation of an end-to-end Cloud DevOps workflow for a containerized web application.
+- A frontend, backend API, and PostgreSQL database.
+- Dockerfiles and Docker Compose orchestration.
+- Versioned frontend and backend images published to Docker Hub.
+- AWS EC2 deployment on Ubuntu 22.04 LTS.
+- GitHub Actions automation for build, publish, deploy, and verification.
+- Application and database health checks.
+- A controlled failed-deployment test and successful rollback to the previous image version.
+- Incident investigation and supporting documentation.
 
-The completed implementation covers:
+The project `VERSION` file records the application release version as `0.1.2`. The successful CI/CD deployment used the version-and-commit image tag `0.1.2-c701800`.
 
-- Application development and API functionality.
-- Docker image creation and containerization.
-- Multi-service orchestration with Docker Compose.
-- PostgreSQL persistent storage.
-- Azure virtual machine provisioning.
-- Docker Hub image publishing.
-- GitHub Actions CI/CD automation.
-- SSH-based remote deployment.
-- Application and database health verification.
-- Automated deployment rollback.
-- Incident investigation and recovery documentation.
+## 19. Future Improvements
 
-The deployed application uses version **0.1.2** as recorded in the project `VERSION` file.
+Potential improvements include:
 
-## 18. Future Improvements
-
-Potential improvements to the project include:
-
-- HTTPS/TLS configuration with a domain name.
-- Automated database backups and restoration testing.
+- HTTPS/TLS with a domain name.
+- Automated PostgreSQL backups and tested restoration.
 - Centralized application logging.
-- Infrastructure provisioning through Terraform.
-- More comprehensive automated application tests.
-- Monitoring and alerting integration.
-- Improved production access controls.
+- Infrastructure as Code, such as Terraform.
+- More comprehensive automated unit and integration tests.
+- Monitoring and alerting.
+- Stronger production access controls.
+- A deployment architecture with separate staging/production environments and an explicit availability strategy.
 
 ---
 
 **Project:** FormFlow
-**Project Type:** Individual Cloud DevOps Project
-**Application Version:** 0.1.2
-**Repository:** https://github.com/Utypixels/FormFlow-Individual
+**Project type:** Individual Cloud DevOps Capstone
+**Cloud platform:** AWS
+**Application version:** `0.1.2`
+**Docker Hub:** `uwaky`
+**Repository:** https://github.com/Godivadeffy001/formflow-project
