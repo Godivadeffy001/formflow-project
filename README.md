@@ -787,3 +787,40 @@ Potential improvements include:
 **Application version:** `0.1.2`
 **Docker Hub:** `uwaky`
 **Repository:** https://github.com/Godivadeffy001/formflow-project
+
+
+## SSH Access Security and Future Automated Deployments
+
+### Current SSH Security Configuration
+
+The FormFlow EC2 instance uses SSH (TCP port 22) for remote administration and deployment operations.
+
+For security, inbound SSH access has been restricted to the administrator's current public IP address using a `/32` CIDR rule instead of allowing connections from the entire internet (`0.0.0.0/0`).
+
+HTTP traffic on port 80 remains publicly accessible so users can access the deployed FormFlow application.
+
+### Impact on Future GitHub Actions Deployments
+
+The current GitHub Actions deployment workflow connects to the EC2 instance over SSH using the configured GitHub Actions secrets.
+
+GitHub-hosted runners execute from external infrastructure with changing public IP addresses. Because the EC2 security group now permits SSH connections only from the administrator's IP address, future GitHub-hosted deployment jobs may be unable to establish an SSH connection.
+
+This restriction does not stop the application from running. Existing Docker containers continue operating independently of the GitHub Actions workflow.
+
+### Required Arrangement for Future Automation
+
+Before resuming automated deployments, a secure deployment access method must be established. Possible approaches include:
+
+- **AWS Systems Manager Session Manager:** Use AWS-managed access to the EC2 instance without exposing inbound SSH.
+- **Self-hosted GitHub Actions runner:** Run a controlled runner within the AWS environment so deployment traffic does not require public SSH access.
+- **Secure VPN or private network:** Allow authorized deployment traffic through a controlled private network.
+
+Opening SSH to `0.0.0.0/0` is not recommended as a permanent solution.
+
+### Security Decision
+
+The SSH restriction was intentionally applied to reduce unauthorized remote-access exposure. The trade-off is that future GitHub-hosted automated deployments require an additional secure access arrangement.
+
+The currently deployed application remains operational, and the successful CI/CD deployment and rollback tests were completed before this SSH restriction was applied.
+
+**Status:** Application running; SSH restricted; future GitHub-hosted automated deployment access requires secure configuration.
