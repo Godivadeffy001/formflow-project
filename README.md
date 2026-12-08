@@ -262,39 +262,17 @@ Invalid submissions return HTTP `422` with a `details` object identifying valida
 - `radio`
 - `checkbox`
 
-## 8. Environment Configuration
-
-FormFlow uses environment variables to configure the application and its deployment.
-
-The `.env.example` file provides a template for the required deployment variables.
-
 | Variable | Description |
 |---|---|
-| `DOCKERHUB_USER` | Docker Hub username used for application images |
-| `DB_PASSWORD` | PostgreSQL database password |
+| `DOCKERHUB_USER` | Docker Hub username |
+| `DB_PASSWORD` | Database password used by the application configuration |
 | `APP_VERSION` | Application release version |
-| `GIT_SHA` | Git commit identifier associated with the deployment |
-
-### Backend Configuration
-
-The backend supports the following environment variables:
-
-| Variable | Description |
-|---|---|
-| `PORT` | Backend listening port (default: 4000) |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `APP_VERSION` | Application version |
 | `GIT_SHA` | Git commit identifier |
-| `CORS_ORIGIN` | Comma-separated list of permitted frontend origins |
+| `POSTGRES_USER` | PostgreSQL database username |
+| `POSTGRES_PASSWORD` | PostgreSQL database password |
+| `POSTGRES_DB` | PostgreSQL database name |
 
-### Frontend Configuration
-
-| Variable | Description |
-|---|---|
-| `VITE_API_URL` | Backend API URL (default: `/api`) |
-| `VITE_APP_VERSION` | Frontend application version |
-
-**Security note:** Never commit the actual `.env` file, database passwords, access tokens, or private SSH keys to GitHub. Use GitHub repository secrets for CI/CD credentials.
+**Security note:** The production `.env` file must remain private and must never be committed to GitHub. Use secure GitHub repository secrets for CI/CD credentials.
 
 ## 9. Docker Containerization
 
@@ -331,48 +309,56 @@ Docker Compose defines health checks for the database, backend, and frontend.
 
 The backend health check verifies application availability and database connectivity. The frontend and database also have their own service health checks.
 
-## 10. Azure Cloud Infrastructure
+## 10. AWS Cloud Infrastructure
 
-FormFlow is deployed on a Microsoft Azure Virtual Machine running Ubuntu 24.04.
+FormFlow is deployed on an Amazon Web Services (AWS) EC2 virtual machine running Ubuntu 22.04 LTS.
 
-The VM hosts the Docker Compose application and runs the frontend, backend, and PostgreSQL containers.
+The EC2 instance hosts the Docker Compose application, including the frontend, backend API, and PostgreSQL database.
 
-### Infrastructure Provisioning
-
-The project includes an infrastructure provisioning script:
-
-```text
-infra/provision-vm.sh
-```
-
-The script uses the Azure CLI to automate the creation of the required virtual machine infrastructure.
-
-The provisioning process includes:
-
-- Azure resource group creation.
-- Virtual machine deployment.
-- Ubuntu 24.04 operating system.
-- SSH key-based access.
-- Network Security Group configuration.
-- HTTP access through port 80.
-
-### Application Deployment Environment
-
-The production application runs on the Azure VM using Docker Compose.
+### Infrastructure Configuration
 
 | Component | Configuration |
 |---|---|
-| Cloud provider | Microsoft Azure |
-| Operating system | Ubuntu 24.04 |
+| Cloud provider | Amazon Web Services (AWS) |
+| Compute service | Amazon EC2 |
+| Operating system | Ubuntu 22.04 LTS |
+| Instance type | t3.micro |
+| AWS region | eu-north-1 (Europe Stockholm) |
 | Container runtime | Docker |
 | Orchestration | Docker Compose |
 | Public application port | 80 |
 | Backend container port | 3000 |
 | Database | PostgreSQL 16 |
 
+### Infrastructure Provisioning
+
+The project includes an AWS infrastructure provisioning script:
+
+```text
+infra/provision-vm.sh
+```
+
+The script uses the AWS CLI to automate EC2 infrastructure provisioning.
+
+The provisioning process includes:
+
+- EC2 instance creation.
+- Ubuntu 22.04 operating system selection.
+- SSH key-based access.
+- Security group configuration.
+- HTTP access through port 80.
+
+### Application Deployment
+
+The production application runs on the EC2 instance using Docker Compose.
+
+The frontend is publicly accessible through the instance's public IP address over HTTP port 80.
+
+The backend and database communicate through internal Docker networks.
+
 ## 11. Continuous Integration and Continuous Deployment
 
-FormFlow uses GitHub Actions to automate application image building and deployment.
+FormFlow uses GitHub Actions to automate Docker image building, publishing, deployment, and public application verification.
 
 The workflow is located at:
 
@@ -380,52 +366,54 @@ The workflow is located at:
 .github/workflows/ci-cd.yml
 ```
 
-### Pipeline Trigger
+### Pipeline Triggers
 
-The workflow runs when:
+The workflow supports:
 
-- Code is pushed to the `main` branch.
-- A workflow is manually started using `workflow_dispatch`.
+- Automatic execution when code is pushed to the `main` branch.
+- Manual execution through GitHub Actions using `workflow_dispatch`.
+- Controlled deployment failure simulation through the `simulate_failure` input.
 
 ### CI/CD Pipeline Stages
 
-**1. Build**
+**1. Build and Publish**
 
 - Checks out the repository.
-- Reads the application version.
-- Generates a version and commit-based image tag.
+- Reads the application version from the `VERSION` file.
+- Generates an image tag using the application version and short Git commit SHA.
 - Configures Docker Buildx.
-- Authenticates with Docker Hub.
-- Builds and pushes the frontend and backend images.
+- Authenticates with Docker Hub using GitHub repository secrets.
+- Builds and pushes the backend and frontend images.
+- Includes application version and Git commit information in the image build arguments.
 
 **2. Deploy**
 
-- Connects to the Azure VM through SSH.
+- Establishes an SSH connection to the deployment virtual machine.
 - Transfers the Docker Compose configuration, deployment script, and database initialization file.
-- Executes the deployment script.
-- Pulls the required application images.
-- Starts or updates the application containers.
+- Executes `deploy/deploy.sh` on the remote server.
+- Passes the generated image tag and Git commit SHA to the deployment script.
+- Supports controlled failure simulation for rollback testing.
 
 **3. Verify**
 
-- Waits for the deployment to initialize.
+- Waits for the application to initialize.
 - Sends HTTP requests to the public application endpoint.
-- Checks whether the application becomes accessible.
+- Retries verification when the application is temporarily unavailable.
+- Fails the workflow if the public application cannot be reached.
 
 ### GitHub Actions Secrets
 
-The workflow uses repository secrets to protect deployment credentials.
+The workflow uses the following repository secrets:
 
 | Secret | Purpose |
 |---|---|
-| `DOCKERHUB_USERNAME` | Docker Hub authentication |
+| `DOCKERHUB_USERNAME` | Docker Hub username |
 | `DOCKERHUB_TOKEN` | Docker Hub access token |
-| `VM_SSH_KEY` | SSH private key for deployment |
-| `VM_HOST` | Azure VM public IP or hostname |
-| `VM_USER` | Azure VM username |
+| `VM_SSH_KEY` | SSH private key |
+| `VM_HOST` | Deployment VM public IP or hostname |
+| `VM_USER` | Deployment VM username |
 
-Credentials are supplied through GitHub Actions secrets rather than hardcoded in the workflow.
-
+These credentials are stored in GitHub repository secrets rather than hardcoded into the workflow.
 ## 12. Deployment and Application Health Verification
 
 FormFlow uses an automated deployment script located at:
@@ -471,38 +459,38 @@ The frontend is accessible through the Azure VM's public IP address over HTTP po
 
 The GitHub Actions workflow also performs an external HTTP verification after deployment.
 
-## 13. Deployment Rollback and Recovery
+### Deployment and Automatic Rollback
 
-FormFlow includes an automated rollback mechanism to recover from unsuccessful deployments.
-
-The rollback logic is implemented in:
+FormFlow uses a Bash deployment script located at:
 
 ```text
 deploy/deploy.sh
 ```
 
-### Rollback Process
+The script supports versioned deployments and automatic rollback.
 
-If a deployment fails during image retrieval, service startup, or health verification, the script attempts to restore the previously running application version.
+Before deploying a new release, it identifies the currently running backend image and records its image tag and Git commit SHA.
 
-The recovery process includes:
+The deployment process then:
 
-1. Identifying the previous application image tag and commit.
-2. Restoring the previous application version.
-3. Restarting the application services.
-4. Running the health verification process again.
-5. Reporting whether recovery was successful.
+1. Validates the deployment configuration.
+2. Records the previous application version.
+3. Pulls the candidate Docker images.
+4. Starts the new application containers.
+5. Executes the backend health gate.
+6. Verifies that the application reports a healthy status and an established database connection.
 
-### Database Persistence During Rollback
+If image retrieval, container startup or the health gate fails, the script attempts to restore the previous application version.
 
-The PostgreSQL database uses the persistent Docker volume `postgres_data`.
+### Rollback Verification
 
-Application container replacement does not automatically delete this volume.
+The deployment script supports controlled failure simulation using the `force-fail` argument.
 
-This helps preserve application data during deployment updates and rollback operations.
+This allows the deployment pipeline to test whether a failed candidate deployment triggers restoration of the previous working version.
 
-**Important:** Application rollback does not automatically reverse database schema changes. Database migrations and backups must be managed separately.
+A successful rollback is recorded in `deploy.log` with the `REVERTED` status.
 
+Rollback testing must be performed with the previous Docker images available in Docker Hub and verified application health.
 ## 14. Incident Management and Troubleshooting
 
 Incident management was included as part of the FormFlow Cloud DevOps implementation.
