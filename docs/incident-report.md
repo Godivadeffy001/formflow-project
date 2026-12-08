@@ -1,65 +1,86 @@
-# FormFlow Incident Report
+# FormFlow – Incident Report
 
-## 1. Incident Symptom
+## 1. Incident Title
+Controlled Deployment Failure and Automatic Rollback Test
 
-The FormFlow application experienced a database authentication failure after the database password configuration on the Azure VM was changed.
+## 2. Incident Classification
+- **Type:** Controlled deployment failure test
+- **Environment:** AWS EC2 – Ubuntu 22.04
+- **Application:** FormFlow Cloud-Native Form Builder
+- **Severity:** Low – planned test, no sustained service outage
+- **Outcome:** Successful automatic rollback
 
-The backend could not authenticate successfully with PostgreSQL, resulting in API health-check failures and deployment health-gate problems. The incident was investigated using Docker Compose service status, backend logs, database logs, and API health checks.
+## 3. Incident Summary
+A controlled deployment failure was triggered through the FormFlow GitHub Actions CI/CD workflow to verify that the deployment script could detect a failed health gate and restore the previous working application version.
 
-## 2. Investigation Trail
+The test deployment was deliberately configured with the `force-fail` argument. The deployment script detected the deliberate failure and automatically restored the previous working version.
 
-The investigation followed these steps:
+## 4. Symptoms Observed
+- The GitHub Actions workflow finished with a failed status.
+- The deployment log recorded a deliberate health-gate failure.
+- The deployment script initiated its rollback procedure.
+- The previous application version was restored successfully.
 
-1. Checked the status of the frontend, backend, and database containers using `docker compose ps`.
-2. Examined backend logs using `docker compose logs --tail=40 backend` to identify database connection errors.
-3. Examined PostgreSQL logs using `docker compose logs --tail=40 database` to investigate authentication failures.
-4. Tested the backend health endpoint internally from the backend container.
-5. Tested the API through the Nginx reverse proxy using `curl -i http://localhost/api/health`.
-6. Inspected the `.env` and backup configuration files. Both contained only `DOCKERHUB_USER`, `DB_PASSWORD`, and `IMAGE_TAG`.
-7. Inspected `deploy/deploy.sh` and confirmed that it loads the environment file and exports the required PostgreSQL and deployment variables.
-8. Identified the previous deployment image and commit from the running backend container.
+## 5. Investigation and Timeline
 
-The internal backend health check and Nginx API health check subsequently returned HTTP 200, with the database connected.
+| Time (UTC) | Event |
+|---|---|
+| 18:29:27 | Previous deployment recorded as version 0.1.2 |
+| 18:29:48 | Deployment 0.1.2-c701800 passed its health gate |
+| 18:39:04 | Controlled fault-test deployment started |
+| 18:39:25 | Deliberate health-gate failure detected |
+| 18:39:25 | Rollback to 0.1.2-c701800 started |
+| 18:39:43 | Previous version successfully restored |
 
-## 3. Root Cause
+## 6. Root Cause
+The failure was intentional. The GitHub Actions workflow was manually started with the `simulate_failure` input enabled.
 
-The database authentication failure was associated with a mismatch between the database password supplied by the application and the password retained by PostgreSQL in its persistent data volume.
+This caused the deployment job to pass the `force-fail` argument to the deployment script. The script deliberately failed the health gate to test its rollback handling.
 
-The configuration restoration attempt also exposed a separate environment-loading issue: the `.env` file did not contain all the variables required for a direct `docker compose up -d` command. The deployment script handled these variables through its own exports.
+This was not caused by an application defect, database failure, or infrastructure outage.
 
-## 4. Fix and Before/After Proof
+## 7. Resolution
+The deployment script automatically:
+1. Detected the failed health gate.
+2. Identified the previous working version.
+3. Restored the previous backend and frontend image versions.
+4. Restarted the application services.
+5. Confirmed that the restored deployment passed its health check.
 
-The previous working deployment was identified as:
+The log recorded:
 
-- Image tag: `0.1.2-4aaaece`
-- Commit: `4aaaece6761d00c82439857d20a98a6cf5a4b11f`
+`REVERTED: Successfully restored 0.1.2-c701800`
 
-The previous version was redeployed using:
+## 8. Post-Incident Verification
+The following containers were confirmed healthy after rollback:
 
-`./deploy/deploy.sh 0.1.2-4aaaece 4aaaece6761d00c82439857d20a98a6cf5a4b11f`
+- Frontend: `uwaky/formflow-frontend:0.1.2-c701800`
+- Backend: `uwaky/formflow-backend:0.1.2-c701800`
+- Database: `postgres:16-alpine`
 
-The deployment completed successfully. The backend and database containers became healthy, and the frontend remained operational.
+The Docker Compose status confirmed all three services were running and healthy.
 
-The final Nginx API health check returned:
+## 9. Lessons Learned
+- Health checks are essential for detecting unsuccessful deployments.
+- Automatic rollback reduces the risk of leaving an application in a failed state.
+- Versioned Docker images make restoration of previous releases possible.
+- Deployment logs provide evidence for investigating failures.
+- Controlled failure testing helps validate recovery procedures before a real incident occurs.
 
-- HTTP status: 200 OK
-- Application status: `ok`
-- Database status: `connected`
-- Application version: `0.1.2-4aaaece`
+## 10. Preventive and Improvement Actions
+- Continue using immutable, versioned Docker image tags.
+- Retain deployment and rollback logs.
+- Run controlled rollback tests before final capstone submission.
+- Monitor frontend, backend, and database health after every deployment.
+- Restrict SSH access to trusted IP addresses after deployment testing.
 
-The PostgreSQL persistent volume was preserved throughout the recovery.
+## 11. Evidence
+The following evidence was captured for this test:
 
-### Evidence
+1. Successful GitHub Actions CI/CD deployment.
+2. GitHub Actions controlled rollback test.
+3. AWS deployment log showing the deliberate failure and successful restoration.
+4. Docker Compose status showing all three containers healthy after rollback.
 
-- `evidence/T22-I1-database-authentication-failure.png`
-- `evidence/T22-I1-database-recovery.png`
-- `evidence/T23-investigation-evidence.txt`
-- `evidence/T24-after-fix-evidence.txt`
-
-## 5. Design Reflection and Lessons Learned
-
-This incident demonstrated that application rollback and configuration rollback are two different concerns. Restoring a previous container image does not automatically restore environment variables or database credentials. The deployment script also proved important because it supplies required runtime variables before executing Docker Compose.
-
-Future improvements should include centralized and version-controlled configuration templates, secure secret management, validation of required environment variables before deployment, and automated checks to detect configuration drift. Database credential changes should also be managed through a controlled migration or rotation procedure that accounts for PostgreSQL's persistent state.
-
-This incident reinforced the importance of health checks, structured investigation, deployment rollback procedures, and preserving persistent application data during recovery.
+## 12. Final Outcome
+The controlled deployment failure and automatic rollback test was successful. FormFlow restored the previous working application version, and all three application services were confirmed healthy after recovery.

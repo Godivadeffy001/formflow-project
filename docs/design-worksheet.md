@@ -1,164 +1,159 @@
-# FormFlow — Phase 0 Design Worksheet
+# FormFlow – Phase 0 Design Worksheet
 
-## 2.1 Tier Boundaries
+## 1. Project Overview
 
-FormFlow will use a three-tier architecture consisting of a frontend,
-backend API, and database. Each tier will run in its own Docker container.
+**Project Name:** FormFlow – Cloud-Native Form Builder
 
-### 1. Frontend — Nginx
+**Objective:** Design, containerize, deploy, and automate the deployment of a three-tier web application using Docker, Docker Compose, AWS EC2, Docker Hub, and GitHub Actions.
 
-The frontend container will use Nginx to serve the built React application
-to users through HTTP on port 80.
+**Cloud Platform:** Amazon Web Services (AWS)
 
-It will also act as a reverse proxy, forwarding API requests to the backend.
-This keeps the backend from needing to be directly exposed to the public
-internet.
+**Deployment Environment:** Ubuntu 22.04 LTS on Amazon EC2
 
-### 2. Backend — Node.js API
+## 2. System Architecture
 
-The backend container will run the FormFlow API built with Node.js and
-Express.
+FormFlow uses a three-tier architecture.
 
-It will handle application logic, form management, submissions, validation,
-and communication with the database.
-
-The backend will communicate with PostgreSQL over the internal Docker
-network. It will not need a publicly exposed port.
-
-### 3. Database — PostgreSQL
-
-The database container will run PostgreSQL and store FormFlow application
-data, including forms, fields, submissions, and submission answers.
-
-Persistent Docker storage will be used so that database data survives
-container replacement or restart.
-
-The database will not be exposed directly to the public internet.
-
-### Why Each Tier Has Its Own Container
-
-- **Independent lifecycle:** Each service can be updated or restarted without
-  rebuilding the other services.
-- **Separation of responsibilities:** The frontend handles presentation,
-  the backend handles application logic, and the database handles storage.
-- **Security:** Only the frontend is publicly accessible. The backend and
-  database communicate over the internal Docker network.
-- **Maintainability:** Each service can be configured, monitored, and
-  troubleshot independently.
+| Tier | Component | Responsibility | Container |
+|---|---|---|---|
+| Presentation | Frontend | User interface and browser requests | formflow-frontend |
+| Application | Backend | Application logic and API endpoints | formflow-backend |
+| Data | PostgreSQL | Persistent application data | formflow-database |
 
 ### Architecture Flow
 
-User's Browser
-    |
-    | HTTP — Port 80
-    v
-Frontend Container (Nginx + React)
-    |
-    | Internal Docker Network
-    v
-Backend Container (Node.js + Express API)
-    |
-    | Internal Docker Network
-    v
-Database Container (PostgreSQL)
+1. Users access FormFlow through the public EC2 IP address over HTTP.
+2. The frontend serves the application interface.
+3. The frontend communicates with the backend API.
+4. The backend communicates with PostgreSQL over the internal Docker network.
+5. PostgreSQL stores application data persistently.
 
-## 2.2 Versioning and Tagging Strategy
+### Network Boundaries
 
-### Versioning Approach
+- Public access: HTTP port 80.
+- Backend: Internal application port 3000.
+- Database: Internal PostgreSQL port 5432.
+- SSH: Port 22 for administrative access, restricted to trusted IP addresses after deployment testing.
+- Docker Compose provides service-to-service communication.
 
-FormFlow will use Semantic Versioning (MAJOR.MINOR.PATCH).
+The database and backend are not intended to be exposed directly to the public internet.
 
-Example: 1.0.0
+## 3. Containerization Strategy
 
-- MAJOR: Breaking changes.
-- MINOR: New features that remain backward compatible.
-- PATCH: Bug fixes and small improvements.
+Each application tier is containerized independently.
 
-### Docker Image Tagging
+- Frontend: Built from the frontend Dockerfile.
+- Backend: Built from the backend Dockerfile.
+- Database: Uses the official PostgreSQL 16 Alpine image.
 
-The frontend and backend will have separate Docker Hub images.
+Docker Compose coordinates the containers, environment configuration, networking, and persistent database storage.
 
-Each release will use two tags:
+## 4. Image Versioning and Tagging Strategy
 
-1. A release version tag, for example 1.0.0.
-2. A Git commit tag, using the full 40-character Git commit SHA,
-for example sha-<full-40-character-commit-SHA>.
-Production deployments will use the exact commit SHA tag to identify
-the precise image being deployed.
+FormFlow uses versioned Docker image tags rather than relying on the `latest` tag.
 
-The `latest` tag will not be used for production deployments or image pushes.
+The CI/CD pipeline generates an image tag using:
 
-### Identifying the Live Production Version
+`VERSION-SHORT_SHA`
 
-The running application will expose its version and Git commit SHA through
-the backend health endpoint:
+Example:
 
-/api/health
+`0.1.2-c701800`
 
-The endpoint will return:
+Images are published to Docker Hub:
 
-- Application version
-- Git commit SHA
-- Application health status
-- Database connection status
+- `uwaky/formflow-frontend`
+- `uwaky/formflow-backend`
 
-The deployment log will also record the image tags used for every release.
+The Git commit SHA is also supplied as build metadata to help identify the source code associated with a deployment.
 
-### Rollback Procedure
+For rollback testing, the workflow can append `-fault-test` to the candidate image tag.
 
-If a new deployment fails:
+## 5. Environment Configuration and Secrets Management
 
-1. Identify the last known-good deployment from the deployment log.
-2. Retrieve the exact frontend and backend image tags used in that deployment.
-3. Update the Docker Compose configuration to use those previous image tags.
-4. Pull the previous images from Docker Hub.
-5. Restart the services using the previous image versions.
-6. Check the application health endpoint and confirm database connectivity.
-7. Record the rollback in the deployment log.
-8. Preserve the PostgreSQL Docker volume during rollback. Never use `docker compose down -v` because it can delete persistent database data.
-9. Capture screenshots showing that the previous version is running successfully.
-This approach allows FormFlow to release frequently while retaining
-a reliable way to identify and restore a known-good production version.
+Sensitive configuration is stored outside source control.
 
+### Configuration variables
 
-## 2.3 Secrets Handling Plan
+- `APP_VERSION`
+- `GIT_SHA`
+- `POSTGRES_USER`
+- `POSTGRES_PASSWORD`
+- `POSTGRES_DB`
 
-### Secrets Required by FormFlow
+### Secrets management
 
-FormFlow requires the following secrets for local operation and automated deployment:
+- The server `.env` file contains deployment configuration and database credentials.
+- The `.env` file is excluded from Git using `.gitignore`.
+- `.env.example` documents required variable names without containing real secrets.
+- GitHub Actions repository secrets store the Docker Hub credentials and SSH deployment credentials.
+- SSH private keys and access tokens must never be committed to the repository.
+- The server `.env` file has restricted file permissions.
 
-| Secret | Purpose | Where It Will Be Stored |
-|---|---|---|
-| PostgreSQL password | Authenticates the backend to the PostgreSQL database | Local `.env` file during development and a protected `.env` file on the deployment VM |
-| Docker Hub access token | Authenticates GitHub Actions when pushing images to Docker Hub | GitHub repository Actions secret |
-| SSH private key | Allows GitHub Actions to connect securely to the deployment VM | GitHub repository Actions secret |
+GitHub Actions secrets include:
 
-### Non-Secret Configuration
+- `DOCKERHUB_USERNAME`
+- `DOCKERHUB_TOKEN`
+- `VM_HOST`
+- `VM_USER`
+- `VM_SSH_KEY`
 
-The following values are configuration information and are not treated as secrets:
+## 6. Deployment Strategy
 
-- Docker Hub username
-- Deployment VM public IP address
-- Deployment VM SSH username
-- Application version
-- Git commit SHA
+The deployment process is automated using GitHub Actions.
 
-These values may be stored as GitHub Actions variables or normal application configuration.
+1. A code change is pushed to the configured deployment branch.
+2. GitHub Actions checks out the source code.
+3. The workflow generates a versioned image tag.
+4. Docker Buildx builds the frontend and backend images.
+5. Images are pushed to Docker Hub.
+6. The workflow connects to the AWS EC2 virtual machine over SSH.
+7. Deployment files are copied to the server.
+8. The deployment script pulls and starts the selected image versions.
+9. Health checks verify the application and database connection.
+10. The workflow verifies public application accessibility.
 
-### Storage and Protection
+## 7. Rollback Strategy
 
-1. The local `.env` file will contain development credentials and will be excluded from Git using `.gitignore`.
-2. The deployment VM will store its production `.env` file outside the Git repository, with restricted file permissions.
-3. GitHub Actions will retrieve deployment credentials from repository secrets during the CI/CD workflow.
-4. The `.env.example` file will contain placeholder values only, never real credentials.
-5. Dockerfiles will not contain passwords, access tokens, SSH keys, or other credentials.
-6. Secrets will never be committed to the GitHub repository.
-7. Secrets will not be printed in CI/CD logs.
+The deployment script records the previous application version and commit SHA before attempting a new deployment.
 
-### API Keys
+If the candidate deployment fails its health gate:
 
-FormFlow does not currently require third-party API keys. If an external service is introduced later, its API key will be stored as a protected secret and injected at runtime.
+1. The deployment script detects the failure.
+2. It retrieves the previous version information.
+3. It restores the previous frontend and backend images.
+4. Docker Compose restarts the previous application version.
+5. Health checks verify the restored deployment.
+6. The deployment log records the rollback result.
 
-### Security Commitment
+A controlled rollback test was performed successfully. The candidate deployment `0.1.2-c701800-fault-test` failed deliberately, and the previous version `0.1.2-c701800` was restored.
 
-All sensitive credentials will be stored separately from application source code. No secret will be hardcoded in a Dockerfile, included in a Docker image, or committed to the Git repository.
+## 8. Availability and Security Considerations
+
+- Use Docker health checks to monitor service status.
+- Use persistent Docker volumes for database data.
+- Keep database and backend ports private.
+- Use SSH key authentication.
+- Restrict SSH access to trusted IP addresses.
+- Keep credentials out of source control.
+- Use immutable versioned image tags.
+- Maintain deployment logs and rollback evidence.
+
+## 9. Risks and Mitigation
+
+| Risk | Mitigation |
+|---|---|
+| Failed deployment | Automated health checks and rollback |
+| Credential exposure | Environment files and GitHub secrets |
+| Database data loss | Persistent Docker volumes and backups |
+| Incorrect image version | Commit-based image tags |
+| Unauthorized server access | SSH keys and restricted security-group rules |
+| Application downtime | Health verification and recovery procedures |
+
+## 10. Phase 0 Completion Summary
+
+The FormFlow design establishes a three-tier architecture, containerization boundaries, image versioning strategy, environment and secrets management, deployment process, and rollback approach.
+
+The architecture was subsequently implemented and tested on AWS EC2 using Docker Compose and GitHub Actions.
+
+**Status:** Design completed and implementation validated through deployment and controlled rollback testing.
