@@ -54,7 +54,7 @@ Browser → Nginx Frontend → Backend API → PostgreSQL Database
 | Container Orchestration | Docker Compose |
 | Image Registry | Docker Hub |
 | Cloud Platform | Amazon Web Services (AWS). |
-| Virtual Machine | Ubuntu 24.04 |
+| Virtual Machine | Amazon Ec2 |
 | CI/CD | GitHub Actions |
 | Version Control | Git and GitHub |
 | Deployment | SSH and Bash |
