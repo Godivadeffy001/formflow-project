@@ -2,7 +2,7 @@
 
 ## 1. Incident Symptom
 
-The FormFlow application experienced a database authentication failure after the database password configuration on the Azure VM was changed.
+The FormFlow application experienced a database authentication failure after the database password configuration on the Amazon ec2 was changed.
 
 The backend could not authenticate successfully with PostgreSQL, resulting in API health-check failures and deployment health-gate problems. The incident was investigated using Docker Compose service status, backend logs, database logs, and API health checks.
 
