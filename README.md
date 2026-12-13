@@ -4,7 +4,7 @@
 
 FormFlow is a web-based form builder and submission management application. It allows users to create forms, define different field types, collect responses, and retrieve submitted data.
 
-This project demonstrates the deployment and operation of a containerized, multi-service application using Docker, Docker Compose, Microsoft Azure, Docker Hub, and GitHub Actions.
+This project demonstrates the deployment and operation of a containerized, multi-service application using Docker, Docker Compose, Amazon web service, Docker Hub, and GitHub Actions.
 
 The project focuses on practical Cloud DevOps implementation, including:
 
