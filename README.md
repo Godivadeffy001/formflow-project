@@ -560,7 +560,7 @@ The evidence is organized around the major project milestones.
 
 ### Cloud Infrastructure and Deployment
 
-- Azure virtual machine provisioning.
+- Amazon Ec2 virtual machine provisioning.
 - VM Docker and environment configuration.
 - GitHub Actions secrets configuration.
 - Successful CI/CD execution.
