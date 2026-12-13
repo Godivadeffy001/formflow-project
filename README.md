@@ -455,7 +455,7 @@ A successful health response confirms that the backend is operational and connec
 
 ### Public Application Verification
 
-The frontend is accessible through the Azure VM's public IP address over HTTP port 80.
+The frontend is accessible through the Amazon ec2 public IP address over HTTP port 80.
 
 The GitHub Actions workflow also performs an external HTTP verification after deployment.
 
